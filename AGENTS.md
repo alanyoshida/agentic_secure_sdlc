@@ -18,14 +18,16 @@ sincronizados em `openspec/specs/`):
   publicado inline no MR, reprovando em critical
 - `kanban-agent` — cards do Kanzo viram changes OpenSpec e MRs, executados
   por um agente (opencode + OpenSpec CLI)
-
-Changes implementadas (todas as tasks marcadas), **ainda não arquivadas**
-em `openspec/changes/`:
-
 - `gitops-deploy` — ArgoCD (app-of-apps sobre `root/gitops`) + ChartMuseum +
   webapp nginx entregue no namespace `webapps`
 - `image-signing-enforcement` — estágio `sign` com cosign após o push +
   `ClusterPolicy` do Kyverno exigindo assinatura em `webapps`
+
+Change em andamento em `openspec/changes/`:
+
+- `showcase-docs-site` — site público bilíngue no GitHub Pages (Astro
+  Starlight) e captura reprodutível de screenshots (Playwright); planejada,
+  ainda não implementada
 
 O ambiente sobe do zero com `make bootstrap` (idempotente) e é destruído com
 `make teardown`. Ver `README.md` para acessos, credenciais e notas de

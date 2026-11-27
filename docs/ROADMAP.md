@@ -7,8 +7,7 @@ decisões D7 e D8).
 ## 1. Assinatura de imagens com cosign — IMPLEMENTADO
 
 Ver change `image-signing-enforcement` (specs em
-`openspec/changes/image-signing-enforcement/specs/`, sincronizados para
-`openspec/specs/` quando a change for arquivada). A versão implementada
+`openspec/specs/image-signing-enforcement/`). A versão implementada
 difere da ideia original deste roadmap: a assinatura acontece
 **incondicionalmente após o push** (estágio `sign` no próprio pipeline),
 não disparada por webhook do Harbor condicionado ao resultado do Trivy
