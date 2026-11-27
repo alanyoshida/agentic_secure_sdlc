@@ -18,6 +18,13 @@ global:
     configureCertmanager: false
   kas:
     enabled: false
+  # O registry da plataforma e o Harbor. Desligar so o subchart (registry:
+  # abaixo) nao basta: o chart calcula global.registry.enabled=true por
+  # padrao e o gitlab.yml segue com o registry ligado, apontando para um
+  # servico inexistente - e o DELETE de projeto falha com HTTP 500 ao
+  # consulta-lo (descoberto pela change showcase-docs-site).
+  registry:
+    enabled: false
 
 nginx-ingress:
   enabled: false

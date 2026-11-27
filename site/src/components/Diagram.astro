@@ -1,0 +1,15 @@
+---
+// Renderiza inline o diagrama no idioma da página (D3): os SVGs usam
+// currentColor e variáveis do tema, então não podem ir via <img>.
+const svgs = import.meta.glob('../assets/diagrams/*.svg', { eager: true });
+interface Props {
+  name: 'flow' | 'architecture' | 'security-layers';
+}
+const { name } = Astro.props;
+const locale = Astro.currentLocale === 'pt-br' ? 'pt-br' : 'en';
+const mod = svgs[`../assets/diagrams/${name}.${locale}.svg`] as { default: any } | undefined;
+if (!mod) throw new Error(`diagrama ausente: ${name}.${locale}.svg (rode npm run diagrams)`);
+const Svg = mod.default;
+---
+
+<figure class="diagram"><Svg /></figure>

@@ -1,0 +1,104 @@
+---
+title: Como funciona
+description: A jornada de uma mudança, do card no board a um pod assinado rodando no cluster.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Diagram from '../../../components/Diagram.astro';
+
+Uma mudança passa por cinco fases. Pessoas decidem; o agente e a plataforma
+fazem o trabalho mecânico e aplicam os controles.
+
+<Diagram name="flow" />
+
+## 1. Planejar: o card vira especificação
+
+<Steps>
+
+1. Alguém cria um card no board do **Kanzo** e move para **todo**. Cards
+   deixados em **backlog** são ideias que o agente ignora.
+
+2. O agente (`opencode` com a CLI do OpenSpec, em pod próprio) pega o card
+   em cerca de cinco minutos e escreve uma proposta
+   [OpenSpec](https://github.com/Fission-AI/OpenSpec): por quê, o que muda,
+   requisitos e tarefas. A proposta é publicada como comentário no card, que
+   vai para **review**.
+
+3. Uma pessoa lê a proposta e comenta `/aprovado` para autorizar a
+   implementação.
+
+</Steps>
+
+## 2. Revisar: o merge request é verificado duas vezes
+
+O agente implementa as tarefas numa branch e abre um merge request. O
+webhook de eventos de merge request do GitLab chega ao **Argo Events**, que
+inicia dois workflows independentes no commit mais recente da branch:
+
+- **Gate de secrets** - o gitleaks escaneia o histórico do repositório nesse
+  commit.
+- **Code review por LLM** - o
+  [OpenCodeReview](https://github.com/alibaba/open-code-review) revisa o diff
+  contra a `main` com um modelo compatível com OpenAI e publica discussões
+  inline e uma nota resumo no merge request. Um achado de severidade
+  `critical` reprova o review; as demais severidades são consultivas.
+
+Uma pessoa faz o merge. O agente então arquiva a change do OpenSpec e
+sincroniza as especificações, para que a documentação do que o sistema faz
+sempre corresponda ao que foi mergeado.
+
+<Aside>
+Falhas em qualquer fase do agente levam o card de volta ao **backlog** com a
+tag `falhou:<fase>` e o erro como comentário. O agente nunca tenta de novo
+sozinho e nunca corrige achados critical por conta própria: esses vão para
+uma pessoa.
+</Aside>
+
+## 3. Construir: o pipeline a cada push
+
+O GitLab CI roda cada job como um pod (executor Kubernetes):
+
+<Steps>
+
+1. **security-gate** - o job envia `{repo_url, sha}` ao webhook do Argo
+   Events, que inicia o workflow `gitleaks-scan`. O job acompanha o status
+   do workflow por até cinco minutos. Um vazamento, um timeout ou um erro
+   reprovam o job: o gate é **fail-closed**.
+
+2. **build** - o `docker buildx` com driver remoto conversa com um daemon
+   **BuildKit rootless**. Sem Docker-in-Docker, sem pod privilegiado, sem
+   socket de runtime de container.
+
+3. **push** - a imagem vai para o **Harbor** como `apps/<app>:<short-sha>`,
+   e o **Trivy** embutido no Harbor a escaneia automaticamente.
+
+4. **sign** - o **cosign** assina a tag publicada com um par de chaves
+   guardado num Secret do Kubernetes. O Harbor mostra a assinatura ao lado
+   da tag.
+
+</Steps>
+
+## 4. Publicar: uma versão é um commit
+
+Para a aplicação web, dois estágios a mais fecham o ciclo:
+
+- **chart** - sobe a versão do chart Helm, aponta a nova tag da imagem,
+  empacota o chart e o envia ao **ChartMuseum**.
+- **gitops** - commita a nova versão do chart no repositório `root/gitops`.
+  Nenhum pipeline fala com a API do cluster para fazer deploy.
+
+## 5. Entregar: só imagens assinadas rodam
+
+O **ArgoCD** observa o repositório GitOps através de um app-of-apps: todo
+manifesto de Application em `apps/` é adotado automaticamente. Quando a nova
+versão chega, o ArgoCD sincroniza no namespace `webapps`.
+
+Antes de o pod ser criado, o **Kyverno** verifica a assinatura da imagem
+contra a chave pública do cosign e fixa a imagem por digest. Uma imagem sem
+assinatura ou adulterada é negada na admissão. Com `selfHeal` ligado,
+qualquer alteração manual nos recursos implantados é revertida para o que o
+repositório define.
+
+Veja cada passo na tela no [tour visual](/agentic_secure_sdlc/pt-br/tour/) e
+o raciocínio por trás de cada controle na
+[página de segurança](/agentic_secure_sdlc/pt-br/security/).

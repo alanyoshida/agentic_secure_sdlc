@@ -1,0 +1,46 @@
+# Publica o site (site/, Astro Starlight) no GitHub Pages - change
+# showcase-docs-site, design D4. O CI nao tem cluster: so builda; os
+# screenshots chegam commitados em site/src/assets/screenshots/.
+# Pre-requisito manual: Settings > Pages > Source = "GitHub Actions".
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # npm ci + npm run build (paridade de idiomas e validacao de links
+      # falham o build) + upload do artefato do Pages
+      - uses: withastro/action@v6.1.4
+        with:
+          path: site
+          node-version: "24"
+          package-manager: npm
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

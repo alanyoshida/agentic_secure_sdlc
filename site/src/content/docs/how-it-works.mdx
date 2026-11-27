@@ -1,0 +1,99 @@
+---
+title: How it works
+description: The journey of a change, from a card on the board to a signed pod running in the cluster.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Diagram from '../../components/Diagram.astro';
+
+A change goes through five phases. People decide; the agent and the
+platform do the mechanical work and enforce the controls.
+
+<Diagram name="flow" />
+
+## 1. Plan: a card becomes a specification
+
+<Steps>
+
+1. Someone creates a card in the **Kanzo** board and moves it to **todo**.
+   Cards left in **backlog** are ideas that the agent ignores.
+
+2. The agent (`opencode` with the OpenSpec CLI, in its own pod) picks up the
+   card within about five minutes and writes an
+   [OpenSpec](https://github.com/Fission-AI/OpenSpec) proposal: why, what
+   changes, requirements and tasks. The proposal is posted as a comment on
+   the card, which moves to **review**.
+
+3. A person reads the proposal and comments `/aprovado` (approved) to
+   authorize the implementation.
+
+</Steps>
+
+## 2. Review: the merge request is checked twice
+
+The agent implements the tasks on a branch and opens a merge request. The
+GitLab webhook for merge request events reaches **Argo Events**, which starts
+two independent workflows on the head commit of the branch:
+
+- **Secrets gate** - gitleaks scans the repository history at that commit.
+- **LLM code review** - [OpenCodeReview](https://github.com/alibaba/open-code-review)
+  reviews the diff against `main` with an OpenAI-compatible model and posts
+  inline discussions plus a summary note on the merge request. A finding of
+  `critical` severity fails the review; other severities are advisory.
+
+A person merges the merge request. The agent then archives the OpenSpec
+change and syncs the specifications, so the documentation of what the
+system does always matches what was merged.
+
+<Aside>
+Failures in any agent phase move the card back to **backlog** with a
+`falhou:<phase>` tag and the error as a comment. The agent never retries on
+its own and never fixes critical findings by itself: those go to a person.
+</Aside>
+
+## 3. Build: the pipeline on every push
+
+GitLab CI runs each job as a pod (Kubernetes executor):
+
+<Steps>
+
+1. **security-gate** - the job sends `{repo_url, sha}` to the Argo Events
+   webhook, which starts the `gitleaks-scan` workflow. The job polls the
+   workflow status for up to five minutes. A leak, a timeout or an error all
+   fail the job: the gate is **fail-closed**.
+
+2. **build** - `docker buildx` with the remote driver talks to a **rootless
+   BuildKit** daemon. No Docker-in-Docker, no privileged pod, no container
+   runtime socket.
+
+3. **push** - the image goes to **Harbor** as `apps/<app>:<short-sha>`, and
+   Harbor's embedded **Trivy** scans it automatically.
+
+4. **sign** - **cosign** signs the pushed tag with a key pair stored as a
+   Kubernetes Secret. Harbor shows the signature next to the tag.
+
+</Steps>
+
+## 4. Release: a version is a commit
+
+For the web application, two more stages close the loop:
+
+- **chart** - bumps the Helm chart version, sets the new image tag, packages
+  the chart and pushes it to **ChartMuseum**.
+- **gitops** - commits the new chart version to the `root/gitops`
+  repository. No pipeline ever talks to the cluster API to deploy.
+
+## 5. Deploy: only signed images run
+
+**ArgoCD** watches the GitOps repository through an app-of-apps: every
+Application manifest under `apps/` is adopted automatically. When the new
+version lands, ArgoCD syncs it into the `webapps` namespace.
+
+Before the pod is created, **Kyverno** verifies the image signature against
+the cosign public key and pins the image by digest. An unsigned or
+tampered image is denied at admission. With `selfHeal` enabled, any manual
+change to the deployed resources is reverted to what the repository says.
+
+See each step on screen in the [visual tour](/agentic_secure_sdlc/tour/),
+and the reasoning behind every control on the
+[security page](/agentic_secure_sdlc/security/).

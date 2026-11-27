@@ -1,4 +1,14 @@
-# PoC: Secure SDLC Local
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/src/assets/logo-dark.svg">
+    <img src="site/src/assets/logo-light.svg" alt="Agentic Secure SDLC" width="96">
+  </picture>
+</p>
+
+<h1 align="center">Agentic Secure SDLC</h1>
+
+<p align="center"><strong>Do card ao pod — seguro em cada passo.</strong><br>
+<a href="https://alanyoshida.github.io/agentic_secure_sdlc/">Site do projeto</a> (como funciona, arquitetura, segurança e tour visual, em inglês e pt-BR)</p>
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Status](https://img.shields.io/badge/status-PoC%20verificada-brightgreen)
@@ -75,7 +85,24 @@ make status      # panorama de nós e pods
 make urls        # endereços de acesso (GitLab, Harbor, ArgoCD, Argo Workflows)
 make node-hosts  # mapeia os FQDNs do Harbor no /etc/hosts do nó kind (o bootstrap já roda)
 make teardown    # destrói o cluster inteiro
+
+# site público (site/, Astro Starlight) - roda no host, fora do cluster
+make site-dev    # servidor local com recarga: http://localhost:4321/agentic_secure_sdlc/
+make site-build  # paridade de idiomas + links validados + build estático
+
+# screenshots do site (scripts/showcase, Playwright + Chrome do sistema)
+make showcase        # orquestra os cenários no cluster, captura e limpa (5 a 20 min, conforme o ciclo do agente)
+make showcase-clean  # remove restos de uma captura interrompida
 ```
+
+O `make showcase` grava os PNGs em `site/src/assets/screenshots/` e cria
+recursos de demonstração temporários (projeto `root/showcase`, usuário
+`showcase`, repositório `apps/showcase` no Harbor e um card `[showcase]` no
+Kanzo), removidos ao final mesmo se um cenário falhar. **Custo**: cada
+rodada consome tokens do LLM configurado (um review de MR e uma proposta do
+agente). Credenciais são lidas dos Secrets em memória; tokens e IPs são
+mascarados e uma tela com segredo visível é recusada — ainda assim, revise
+os PNGs no diff antes de commitar.
 
 O `make bootstrap` é idempotente: num ambiente já provisionado ele atualiza
 componentes sem duplicar nada. O primeiro boot do GitLab leva vários minutos.
@@ -310,6 +337,12 @@ cosign sign --key k8s://cicd/cosign-key-pair --allow-http-registry --yes \
   (fora do Helm) para restaurar as duas portas em paralelo — precisa ser
   chamado de novo depois de qualquer `helm upgrade harbor` manual (o
   bootstrap já faz isso).
+- **Registry do GitLab desligado de verdade**: o registry da plataforma é
+  o Harbor, mas desligar só o subchart (`registry.enabled: false`) deixava
+  o GitLab com o registry ligado no `gitlab.yml`, e apagar qualquer projeto
+  falhava com HTTP 500 ao consultar um serviço inexistente. O
+  `helm/gitlab-values.yaml` agora também define
+  `global.registry.enabled: false`.
 - **Kyverno bloqueia upgrade do próprio chart com `ClusterPolicy` legada
   já aplicada** (mesmo na mesma versão 3.9.2): `helm upgrade --install
   kyverno` precisa de `--set
@@ -326,7 +359,7 @@ cosign sign --key k8s://cicd/cosign-key-pair --allow-http-registry --yes \
 ## Planejamento e roadmap
 
 - Artefatos OpenSpec: [`openspec/changes/archive/`](openspec/changes/archive/) (uma pasta por change implementada e arquivada — proposal, design, specs, tasks) e specs consolidados em [`openspec/specs/`](openspec/specs/)
-- Changes em andamento ficam em [`openspec/changes/`](openspec/changes/) — hoje `showcase-docs-site` (site público e captura de screenshots, planejada)
+- Changes em andamento ficam em [`openspec/changes/`](openspec/changes/) — hoje `showcase-docs-site` (site público e captura de screenshots, em implementação)
 - Roadmap pós-PoC: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
 ## Licença

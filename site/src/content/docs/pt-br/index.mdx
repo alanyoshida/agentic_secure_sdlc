@@ -1,0 +1,74 @@
+---
+title: Agentic Secure SDLC
+description: Do card ao pod - seguro em cada passo. Um ciclo de entrega de software seguro, local e ponta a ponta, com um agente de IA no fluxo.
+sidebar:
+  label: Início
+hero:
+  title: Agentic Secure SDLC
+  tagline: Do card ao pod - seguro em cada passo.
+  image:
+    light: ../../../assets/logo-light.svg
+    dark: ../../../assets/logo-dark.svg
+  actions:
+    - text: Quickstart
+      link: /agentic_secure_sdlc/pt-br/quickstart/
+      icon: right-arrow
+    - text: Como funciona
+      link: /agentic_secure_sdlc/pt-br/how-it-works/
+      variant: minimal
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+import Diagram from '../../../components/Diagram.astro';
+
+## O problema
+
+Agentes de IA já abrem merge requests sozinhos. Isso faz do pipeline de
+entrega o lugar onde a confiança é decidida: toda mudança, escrita por uma
+pessoa ou por um agente, precisa conquistar o caminho até produção passando
+por controles que não podem ser pulados.
+
+## O que é
+
+**Agentic Secure SDLC** é um ciclo completo de entrega de software que roda
+dentro de um único cluster Kubernetes local (kind). Um card no board kanban
+vira uma especificação, um agente a implementa num merge request, e a
+mudança só chega a um pod rodando depois de passar por gate de secrets,
+code review por LLM, build rootless, scan de vulnerabilidades, assinatura da
+imagem e verificação na admissão, tudo entregue via GitOps.
+
+<Diagram name="flow" />
+
+## Segurança em cada passo
+
+<CardGrid>
+  <Card title="Revisado antes do merge" icon="approve-check">
+    Todo merge request dispara um scan de secrets e um code review por LLM
+    publicado inline no diff. Um achado critical reprova o review.
+  </Card>
+  <Card title="Gate de secrets fail-closed" icon="warning">
+    O gitleaks escaneia o histórico completo do git antes de qualquer build.
+    Timeout ou erro de infraestrutura também bloqueiam o pipeline.
+  </Card>
+  <Card title="Assinado e verificado" icon="seti:lock">
+    Toda imagem publicada é assinada com cosign, e o Kyverno só admite
+    imagens assinadas no namespace das aplicações.
+  </Card>
+  <Card title="Entregue por GitOps" icon="seti:git">
+    Cada versão é um commit num repositório GitOps. O ArgoCD aplica e
+    reverte qualquer alteração manual.
+  </Card>
+</CardGrid>
+
+<Aside type="caution" title="Um laboratório, de propósito">
+Esta é uma vitrine que roda numa só máquina, não uma plataforma de produção.
+A [página de segurança](/agentic_secure_sdlc/pt-br/security/#limitações-conhecidas)
+lista cada atalho tomado e o que produção exigiria no lugar.
+</Aside>
+
+## Veja funcionando
+
+O [tour visual](/agentic_secure_sdlc/pt-br/tour/) mostra cada controle em
+ação, incluindo os caminhos vermelhos: um secret vazado parando o pipeline e
+uma imagem sem assinatura sendo recusada. Para rodar na sua máquina, comece
+pelo [quickstart](/agentic_secure_sdlc/pt-br/quickstart/).

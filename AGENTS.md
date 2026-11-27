@@ -26,8 +26,8 @@ sincronizados em `openspec/specs/`):
 Change em andamento em `openspec/changes/`:
 
 - `showcase-docs-site` — site público bilíngue no GitHub Pages (Astro
-  Starlight) e captura reprodutível de screenshots (Playwright); planejada,
-  ainda não implementada
+  Starlight, em `site/`) e captura reprodutível de screenshots (Playwright,
+  em `scripts/showcase/`); em implementação
 
 O ambiente sobe do zero com `make bootstrap` (idempotente) e é destruído com
 `make teardown`. Ver `README.md` para acessos, credenciais e notas de
@@ -63,6 +63,19 @@ Consolidadas em `openspec/changes/archive/2026-11-09-setup-secure-sdlc-poc/desig
 - NodePort/port-forward na PoC; ingress-nginx é roadmap, não escopo atual
 - Assinatura **incondicional após o push** (cosign, chave em `cosign-key-pair`); enforcement pelo Kyverno restrito ao namespace `webapps`
 - Deploy apenas via GitOps (ArgoCD lendo `root/gitops`), sem `kubectl apply` manual de aplicações
+- O registry é o Harbor: no GitLab, `global.registry.enabled: false` (sem isso o GitLab não consegue apagar projetos)
+
+## Ferramentas fora do kind
+
+A regra "tudo dentro do kind" vale para os **componentes de runtime** da
+plataforma. Ferramentas de documentação e captura não fazem parte do
+sistema descrito e rodam no host ou no GitHub Actions:
+
+- `site/` — site público (Node + Astro Starlight), publicado no GitHub
+  Pages por `.github/workflows/pages.yml`; `make site-dev` / `make site-build`
+- `scripts/showcase/` — captura de screenshots (Node + Playwright com o
+  Chrome do sistema), roda no host contra o cluster via port-forward;
+  `make showcase` / `make showcase-clean`. Consome tokens do LLM.
 
 ## Convenções
 

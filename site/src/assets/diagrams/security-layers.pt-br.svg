@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 488" role="img" aria-label="Camadas de segurança" font-family="inherit" fill="currentColor">
+<title>Camadas de segurança</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--sl-color-gray-4)"/></marker></defs>
+<rect x="4" y="12" width="772" height="58" rx="10" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-4)" stroke-width="1"/>
+<circle cx="36" cy="41" r="16" fill="none" stroke="var(--sl-color-accent)" stroke-width="2"/>
+<text x="36" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="var(--sl-color-accent)">1</text>
+<text x="68" y="36" font-size="14" font-weight="700">Revisão do merge request</text>
+<text x="68" y="55" font-size="12" opacity="0.8">gate de secrets + review por LLM em todo MR</text>
+<rect x="690.8" y="31" width="69.2" height="20" rx="10" fill="none" stroke="var(--asdlc-ok)" stroke-width="1.3"/>
+<text x="725.4" y="45" text-anchor="middle" font-size="11" fill="var(--asdlc-ok)" font-weight="600">bloqueia</text>
+<rect x="4" y="80" width="772" height="58" rx="10" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-4)" stroke-width="1"/>
+<circle cx="36" cy="109" r="16" fill="none" stroke="var(--sl-color-accent)" stroke-width="2"/>
+<text x="36" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="var(--sl-color-accent)">2</text>
+<text x="68" y="104" font-size="14" font-weight="700">Gate de secrets</text>
+<text x="68" y="123" font-size="12" opacity="0.8">gitleaks no histórico completo, fail-closed</text>
+<rect x="690.8" y="99" width="69.2" height="20" rx="10" fill="none" stroke="var(--asdlc-ok)" stroke-width="1.3"/>
+<text x="725.4" y="113" text-anchor="middle" font-size="11" fill="var(--asdlc-ok)" font-weight="600">bloqueia</text>
+<rect x="4" y="148" width="772" height="58" rx="10" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-4)" stroke-width="1"/>
+<circle cx="36" cy="177" r="16" fill="none" stroke="var(--sl-color-accent)" stroke-width="2"/>
+<text x="36" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="var(--sl-color-accent)">3</text>
+<text x="68" y="172" font-size="14" font-weight="700">Build rootless</text>
+<text x="68" y="191" font-size="12" opacity="0.8">BuildKit sem pods privilegiados nem DinD</text>
+<rect x="684.4" y="167" width="75.6" height="20" rx="10" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1.3"/>
+<text x="722.1999999999999" y="181" text-anchor="middle" font-size="11" fill="var(--sl-color-gray-3)" font-weight="600">hardening</text>
+<rect x="4" y="216" width="772" height="58" rx="10" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-4)" stroke-width="1"/>
+<circle cx="36" cy="245" r="16" fill="none" stroke="var(--sl-color-accent)" stroke-width="2"/>
+<text x="36" y="250" text-anchor="middle" font-size="14" font-weight="700" fill="var(--sl-color-accent)">4</text>
+<text x="68" y="240" font-size="14" font-weight="700">Scan de vulnerabilidades</text>
+<text x="68" y="259" font-size="12" opacity="0.8">Trivy escaneia toda imagem publicada</text>
+<rect x="671.6" y="235" width="88.4" height="20" rx="10" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1.3"/>
+<text x="715.8000000000001" y="249" text-anchor="middle" font-size="11" fill="var(--sl-color-gray-3)" font-weight="600">informativo</text>
+<rect x="4" y="284" width="772" height="58" rx="10" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-4)" stroke-width="1"/>
+<circle cx="36" cy="313" r="16" fill="none" stroke="var(--sl-color-accent)" stroke-width="2"/>
+<text x="36" y="318" text-anchor="middle" font-size="14" font-weight="700" fill="var(--sl-color-accent)">5</text>
+<text x="68" y="308" font-size="14" font-weight="700">Proveniência</text>
+<text x="68" y="327" font-size="12" opacity="0.8">cosign assina toda imagem publicada</text>
+<rect x="684.4" y="303" width="75.6" height="20" rx="10" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1.3"/>
+<text x="722.1999999999999" y="317" text-anchor="middle" font-size="11" fill="var(--sl-color-gray-3)" font-weight="600">evidência</text>
+<rect x="4" y="352" width="772" height="58" rx="10" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-4)" stroke-width="1"/>
+<circle cx="36" cy="381" r="16" fill="none" stroke="var(--sl-color-accent)" stroke-width="2"/>
+<text x="36" y="386" text-anchor="middle" font-size="14" font-weight="700" fill="var(--sl-color-accent)">6</text>
+<text x="68" y="376" font-size="14" font-weight="700">Controle de admissão</text>
+<text x="68" y="395" font-size="12" opacity="0.8">Kyverno só admite imagens assinadas em webapps</text>
+<rect x="690.8" y="371" width="69.2" height="20" rx="10" fill="none" stroke="var(--asdlc-ok)" stroke-width="1.3"/>
+<text x="725.4" y="385" text-anchor="middle" font-size="11" fill="var(--asdlc-ok)" font-weight="600">bloqueia</text>
+<rect x="4" y="420" width="772" height="58" rx="10" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-4)" stroke-width="1"/>
+<circle cx="36" cy="449" r="16" fill="none" stroke="var(--sl-color-accent)" stroke-width="2"/>
+<text x="36" y="454" text-anchor="middle" font-size="14" font-weight="700" fill="var(--sl-color-accent)">7</text>
+<text x="68" y="444" font-size="14" font-weight="700">Entrega GitOps</text>
+<text x="68" y="463" font-size="12" opacity="0.8">ArgoCD com selfHeal, toda versão é um commit</text>
+<rect x="620.4" y="439" width="139.60000000000002" height="20" rx="10" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1.3"/>
+<text x="690.2" y="453" text-anchor="middle" font-size="11" fill="var(--sl-color-gray-3)" font-weight="600">trilha de auditoria</text>
+
+</svg>

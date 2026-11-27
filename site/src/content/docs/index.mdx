@@ -1,0 +1,74 @@
+---
+title: Agentic Secure SDLC
+description: From card to pod - secure at every step. A local, end-to-end secure software delivery lifecycle with an AI agent in the loop.
+sidebar:
+  label: Home
+hero:
+  title: Agentic Secure SDLC
+  tagline: From card to pod - secure at every step.
+  image:
+    light: ../../assets/logo-light.svg
+    dark: ../../assets/logo-dark.svg
+  actions:
+    - text: Quickstart
+      link: /agentic_secure_sdlc/quickstart/
+      icon: right-arrow
+    - text: How it works
+      link: /agentic_secure_sdlc/how-it-works/
+      variant: minimal
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+import Diagram from '../../components/Diagram.astro';
+
+## The problem
+
+AI coding agents can now open merge requests on their own. That makes the
+delivery pipeline the place where trust is decided: every change, whether a
+person or an agent wrote it, has to earn its way to production through
+controls that cannot be skipped.
+
+## What this is
+
+**Agentic Secure SDLC** is a complete software delivery lifecycle that runs
+inside a single local Kubernetes cluster (kind). A card on a kanban board
+becomes a specification, an agent implements it in a merge request, and the
+change only reaches a running pod after passing a secrets gate, an LLM code
+review, a rootless build, a vulnerability scan, an image signature and an
+admission check, all delivered through GitOps.
+
+<Diagram name="flow" />
+
+## Security at every step
+
+<CardGrid>
+  <Card title="Reviewed before merge" icon="approve-check">
+    Every merge request triggers a secrets scan and an LLM code review
+    posted inline on the diff. A critical finding fails the review.
+  </Card>
+  <Card title="Fail-closed secrets gate" icon="warning">
+    gitleaks scans the full git history before any build. A timeout or an
+    infrastructure error also blocks the pipeline.
+  </Card>
+  <Card title="Signed and verified" icon="seti:lock">
+    Every published image is signed with cosign, and Kyverno only admits
+    signed images into the application namespace.
+  </Card>
+  <Card title="Delivered by GitOps" icon="seti:git">
+    Each release is a commit in a GitOps repository. ArgoCD applies it and
+    reverts any manual drift.
+  </Card>
+</CardGrid>
+
+<Aside type="caution" title="A lab, on purpose">
+This is a showcase that runs on one machine, not a production platform. The
+[security page](/agentic_secure_sdlc/security/#known-limitations) lists every
+shortcut taken and what production would need instead.
+</Aside>
+
+## See it running
+
+The [visual tour](/agentic_secure_sdlc/tour/) shows each control in action,
+including the red paths: a leaked secret stopping the pipeline and an
+unsigned image being refused. To run it yourself, start with the
+[quickstart](/agentic_secure_sdlc/quickstart/).

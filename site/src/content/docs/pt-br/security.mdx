@@ -1,0 +1,161 @@
+---
+title: Segurança
+description: As sete camadas de segurança, as ameaças que elas tratam e as limitações conhecidas deste laboratório.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Diagram from '../../../components/Diagram.astro';
+import Screenshot from '../../../components/Screenshot.astro';
+
+Segurança aqui é uma cadeia de controles independentes. Cada um assume que o
+anterior pode falhar, e os que bloqueiam são **fail-closed**: quando não
+conseguem decidir, dizem não.
+
+<Diagram name="security-layers" />
+
+## 1. Revisão do merge request
+
+**O quê**: todo merge request aberto, reaberto ou atualizado dispara dois
+workflows no commit mais recente: um scan com gitleaks e um code review por
+LLM.
+
+**Como**: um webhook do GitLab chega ao Argo Events, e um Sensor inicia os
+dois workflows. O review roda o
+[OpenCodeReview](https://github.com/alibaba/open-code-review) sobre o diff
+contra a `main` e publica discussões inline e uma nota resumo.
+
+**Aplicação**: um achado `critical` reprova o workflow de review. As demais
+severidades são consultivas, então uma pessoa ainda decide o merge.
+
+<Screenshot name="mr-llm-review" alt="Review do LLM publicado como discussões inline num merge request" caption="O review do LLM aparece como discussões inline no diff; um achado critical reprova o review." />
+
+## 2. Gate de secrets
+
+**O quê**: nenhuma imagem é construída a partir de um commit cujo histórico
+contenha um secret.
+
+**Como**: o primeiro estágio do CI pede ao Argo Events para rodar o gitleaks
+com as regras padrão sobre o **histórico completo** naquele commit. Um secret
+removido do `HEAD` ainda reprova o gate, porque continua no histórico.
+
+**Aplicação**: bloqueante e fail-closed. Um vazamento, um timeout (cinco
+minutos) ou um erro de infraestrutura reprovam o pipeline antes do build.
+
+<Screenshot name="gate-job-failed" alt="Pipeline do GitLab parado no job security-gate" caption="Uma chave AWS falsa para o pipeline no primeiro estágio." />
+
+## 3. Build rootless
+
+**O quê**: construir uma imagem não pode entregar root no nó.
+
+**Como**: o BuildKit roda rootless (UID 1000, sem `privileged`, sem socket de
+runtime de container). Os jobs de CI o acessam pela rede com o driver remoto
+do `buildx`. Não há Docker-in-Docker. O Kaniko não foi escolhido porque foi
+arquivado pelo Google em junho de 2025.
+
+**Aplicação**: hardening por construção. Não existe caminho privilegiado
+para onde recuar.
+
+## 4. Scan de vulnerabilidades
+
+**O quê**: toda imagem enviada ao Harbor é escaneada em busca de
+vulnerabilidades conhecidas.
+
+**Como**: o projeto `apps` tem scan no push ligado, usando o Trivy embutido
+no Harbor.
+
+**Aplicação**: **apenas informativo**. Os resultados ficam visíveis no
+Harbor, mas hoje nada é bloqueado por severidade. Veja o
+[roadmap](/agentic_secure_sdlc/pt-br/roadmap/).
+
+## 5. Proveniência
+
+**O quê**: toda imagem publicada pelos pipelines carrega uma assinatura que
+prova que veio deste pipeline.
+
+**Como**: logo após o push, o estágio `sign` roda
+`cosign sign --key k8s://cicd/cosign-key-pair`. O par de chaves fica num
+Secret do Kubernetes que só os jobs de CI e o Kyverno conseguem ler. O
+Harbor mostra a assinatura como um accessory `signature.cosign` da tag.
+
+**Aplicação**: evidência, aplicada pela camada seguinte.
+
+<Screenshot name="harbor-signed-scanned" alt="Lista de artefatos no Harbor com tags do pipeline assinadas e escaneadas ao lado de uma imagem sem assinatura" caption="As tags enviadas pelo pipeline são assinadas e escaneadas; uma imagem enviada fora dele fica sem assinatura." />
+
+## 6. Controle de admissão
+
+**O quê**: só imagens assinadas por este pipeline rodam onde as aplicações
+são entregues.
+
+**Como**: uma `ClusterPolicy` do Kyverno com `verifyImages` verifica todo pod
+no namespace `webapps` cuja imagem venha de `apps/*` contra a chave pública
+do cosign, e fixa a imagem por digest. O webhook usa `failurePolicy: Fail`.
+
+**Aplicação**: bloqueante e fail-closed. Uma imagem sem assinatura ou
+adulterada é negada na admissão. Os outros namespaces rodam imagens de
+terceiros (GitLab, Harbor, ArgoCD) que este pipeline não assina, então ficam
+fora do escopo.
+
+<Screenshot name="kyverno-denied" alt="Kyverno negando um pod com imagem sem assinatura" caption="Uma imagem sem assinatura é recusada antes de o pod existir." />
+
+## 7. Entrega GitOps
+
+**O quê**: o estado do cluster é o que o repositório GitOps diz, e toda
+mudança nele é um commit revisado.
+
+**Como**: os pipelines nunca chamam a API do cluster para fazer deploy. Eles
+commitam a versão do chart em `root/gitops`, e o ArgoCD sincroniza.
+
+**Aplicação**: trilha de auditoria e controle de drift. O `selfHeal`
+reverte alterações manuais nos recursos implantados.
+
+<Screenshot name="argocd-synced" alt="ArgoCD mostrando o app-of-apps root e a aplicação webapp sincronizados e saudáveis" caption="O ArgoCD mantém a webapp sincronizada com o repositório GitOps." />
+
+## Ameaças tratadas
+
+| Ameaça | Controles |
+|---|---|
+| Credenciais commitadas num repositório | Gate de secrets no MR e no CI, sobre o histórico completo |
+| Código inseguro escrito por uma pessoa ou por um agente | Review por LLM em todo MR, aprovação e merge humanos |
+| Build escapando para o nó | BuildKit rootless, sem pods privilegiados, sem DinD |
+| Dependências vulneráveis conhecidas entregues sem perceber | Scan do Trivy a cada push (visibilidade) |
+| Imagem substituída ou construída fora do pipeline | Assinatura com cosign + verificação pelo Kyverno por digest |
+| Mudanças manuais e sem registro no cluster | GitOps com `selfHeal` do ArgoCD |
+| Agente agindo além do mandato | Proposta e merge exigem uma pessoa; o agente tem token próprio e restrito |
+
+## Limitações conhecidas
+
+Este é um laboratório de uma máquina, feito para mostrar os controles, não
+para rodar produção. Estes atalhos são deliberados e conhecidos:
+
+- **O Harbor fala HTTP puro.** Build, push e pull usam HTTP dentro do
+  cluster. O HTTPS com certificado self-signed existe só porque o Kyverno
+  exige TLS para buscar assinaturas.
+- **Senha fixa do admin do Harbor.** A senha do admin está nos values do
+  Helm. Produção a geraria e guardaria num cofre de segredos.
+- **Os tokens pertencem ao usuário `root`.** Cada fluxo tem o próprio token
+  com escopo restrito, mas todos são personal access tokens do `root`,
+  válidos por 30 dias e recriados a cada bootstrap. Produção usaria contas
+  de serviço dedicadas e rotação automática.
+- **Acesso por NodePort sem TLS.** GitLab, Harbor, ArgoCD e Argo Workflows
+  ficam expostos em portas do nó via HTTP, e a UI do Argo Workflows não tem
+  login. Ingress com TLS está no roadmap.
+- **A assinatura depende do Rekor público.** Tanto o `cosign sign` quanto a
+  verificação do Kyverno usam o log de transparência público do Sigstore
+  (`rekor.sigstore.dev`). Sem internet, novos pods em `webapps` ficam
+  bloqueados até a conexão voltar (fail-closed).
+- **O Trivy é apenas informativo.** Vulnerabilidades são reportadas, não
+  bloqueadas.
+- **Endpoints internos sem autenticação.** O webhook do Argo Events e a API
+  do ChartMuseum aceitam requisições de qualquer pod do cluster.
+- **O review por LLM sai da máquina.** Cada review envia o diff ao provedor
+  de modelo configurado e consome tokens. Os achados variam entre rodadas,
+  então ele complementa a revisão humana em vez de substituí-la.
+- **A assinatura é exigida em um namespace.** Só `webapps` exige imagens
+  assinadas.
+- **Um nó, sem backup.** Não há alta disponibilidade, e `make teardown`
+  destrói tudo.
+
+<Aside type="tip">
+O [roadmap](/agentic_secure_sdlc/pt-br/roadmap/) lista os próximos passos que
+fecham parte dessas lacunas.
+</Aside>

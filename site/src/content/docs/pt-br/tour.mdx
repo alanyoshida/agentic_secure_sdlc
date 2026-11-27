@@ -1,0 +1,42 @@
+---
+title: Tour visual
+description: Screenshots de cada controle em ação, capturados de um cluster rodando, incluindo os caminhos em que algo é recusado.
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+
+Toda imagem desta página é capturada automaticamente de um ambiente rodando,
+por um script que cria os cenários, tira os screenshots e remove o que
+criou. Tokens e endereços IP são mascarados antes de cada imagem ser salva.
+
+## O agente propõe uma mudança
+
+<Screenshot name="kanzo-proposal" alt="Card do Kanzo com a proposta OpenSpec publicada pelo agente" caption="Um card movido para todo recebe uma proposta OpenSpec como comentário." />
+
+## Todo merge request é revisado
+
+<Screenshot name="mr-llm-review" alt="Merge request com um achado critical do review por LLM no diff" caption="O review por LLM é publicado inline no diff; um achado critical (aqui, eval sobre entrada do usuário) reprova o review." />
+
+## Um push limpo passa
+
+<Screenshot name="pipeline-passed" alt="Pipeline do GitLab com os estágios security-gate, build, push e sign aprovados" caption="Gate de segurança, build, push e sign passam." />
+
+<Screenshot name="gate-workflow-passed" alt="Argo Workflows mostrando o workflow gitleaks-scan concluído com sucesso" caption="O workflow do gitleaks por trás do gate, no Argo Workflows." />
+
+## A imagem é escaneada e assinada
+
+<Screenshot name="harbor-signed-scanned" alt="Lista de artefatos no Harbor com tags do pipeline assinadas e escaneadas ao lado de uma imagem sem assinatura" caption="As tags do pipeline são assinadas com cosign e escaneadas pelo Trivy; a imagem de teste enviada fora do pipeline aparece sem assinatura." />
+
+## Um secret vazado para tudo
+
+<Screenshot name="gate-job-failed" alt="Pipeline do GitLab reprovado no job security-gate" caption="Uma chave AWS falsa reprova o primeiro estágio; nada é construído." />
+
+<Screenshot name="gate-workflow-failed" alt="Argo Workflows mostrando o workflow gitleaks-scan reprovado" caption="O workflow do gitleaks reporta o achado." />
+
+## Só imagens assinadas são admitidas
+
+<Screenshot name="kyverno-denied" alt="Kyverno negando um pod que usa uma imagem sem assinatura" caption="Uma imagem sem assinatura no namespace webapps é recusada na admissão." />
+
+## A entrega é GitOps
+
+<Screenshot name="argocd-synced" alt="ArgoCD com o app-of-apps root e a aplicação webapp sincronizados e saudáveis" caption="O ArgoCD mantém a webapp sincronizada com o repositório GitOps." />

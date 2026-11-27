@@ -1,0 +1,61 @@
+---
+title: Decisões
+description: As decisões de arquitetura por trás da plataforma e onde cada uma está registrada.
+---
+
+Toda mudança neste projeto começa como uma proposta
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) com specs, design e
+tarefas. As decisões abaixo são resumos; cada uma aponta para o documento de
+design onde as alternativas e os trade-offs estão registrados.
+
+## Fundação da plataforma
+
+[Design: setup-secure-sdlc-poc](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-09-setup-secure-sdlc-poc/design.md)
+
+| Decisão | Em vez de | Por quê |
+|---|---|---|
+| Tudo dentro de um cluster kind, com bootstrap por Makefile | docker compose mais um cluster | Um ambiente reprodutível, um comando para criar e destruir |
+| GitLab CE enxuto pelo chart oficial | GitLab completo com Prometheus, Grafana e KAS | Cabe numa máquina |
+| GitLab Runner com executor Kubernetes | Executor Docker | Cada job é um pod, governado como qualquer workload |
+| Gate de secrets bloqueante antes do build, fail-closed | Escanear depois do build, ou só avisar | Um secret nunca pode chegar a uma imagem |
+| BuildKit rootless | Kaniko, Docker-in-Docker | O Kaniko foi arquivado em junho de 2025; DinD exige pods privilegiados |
+| Harbor como registry | `registry:2` | Scan com Trivy, RBAC e robot accounts embutidos |
+| NodePort e port-forward | Ingress | Mantém o laboratório pequeno; ingress está no roadmap |
+
+## Verificações de merge request
+
+[Design: mr-security-gate](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-09-mr-security-gate/design.md) ·
+[Design: mr-llm-code-review](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-09-mr-llm-code-review/design.md)
+
+| Decisão | Por quê |
+|---|---|
+| Uma segunda rota no webhook existente do Argo Events, com um Sensor dedicado que filtra as ações do MR | Reaproveita o barramento de eventos em vez de adicionar um serviço |
+| O review por LLM é um workflow template próprio, não um passo do workflow do gitleaks | Falha e tempo independentes: um modelo lento nunca atrasa o veredito de secrets |
+| O review cobre o merge base com a `main` | Revisa só o que o MR muda |
+| A publicação usa um token dedicado; o clone usa um token somente leitura | Menor privilégio por fluxo |
+
+## Agente kanban
+
+[Design: kanban-agent](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-15-kanban-agent/design.md)
+
+| Decisão | Por quê |
+|---|---|
+| As colunas do board são papéis (todo, review, doing, done); tags desambiguam | O board é a interface entre pessoas e o agente |
+| Um loop em shell aciona o `opencode` uma vez por fase | Cada fase é limitada, registrada e reiniciável |
+| Falhas voltam ao backlog com tag e comentário | Escalar para uma pessoa em vez de tentar de novo às cegas |
+| Um card por vez | Sequencial e auditável numa primeira versão |
+
+## Entrega e cadeia de suprimentos
+
+[Design: gitops-deploy](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-27-gitops-deploy/design.md) ·
+[Design: image-signing-enforcement](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-27-image-signing-enforcement/design.md)
+
+| Decisão | Por quê |
+|---|---|
+| App-of-apps do ArgoCD sobre um repositório GitOps | Novas aplicações são adotadas adicionando um manifesto |
+| Charts publicados no ChartMuseum e referenciados por versão | Cada versão é um artefato imutável e versionado |
+| Um token dedicado para o commit GitOps | O pipeline pode mudar o repo GitOps e nada mais |
+| Par de chaves cosign guardado num Secret do Kubernetes, lido via `k8s://` | Nenhum arquivo de chave sai do cluster |
+| Assinar toda imagem logo após o push | Simples e incondicional; condicionar ao resultado do scan está no roadmap |
+| Enforcement do Kyverno só em `webapps` | Os componentes da plataforma rodam imagens de terceiros que este pipeline não assina |
+| HTTPS self-signed no Harbor só para o Kyverno | O Kyverno precisa de TLS para buscar assinaturas; o resto fica igual |

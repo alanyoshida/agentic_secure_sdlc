@@ -1,0 +1,61 @@
+---
+title: Decisions
+description: The architectural decisions behind the platform and where each one is recorded.
+---
+
+Every change to this project starts as an [OpenSpec](https://github.com/Fission-AI/OpenSpec)
+proposal with specs, a design and tasks. The decisions below are summaries;
+each links to the design document where the alternatives and trade-offs are
+recorded.
+
+## Platform foundation
+
+[Design: setup-secure-sdlc-poc](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-09-setup-secure-sdlc-poc/design.md)
+
+| Decision | Instead of | Why |
+|---|---|---|
+| Everything inside one kind cluster, bootstrapped by a Makefile | docker compose plus a cluster | One reproducible environment, one command to create and destroy |
+| Lean GitLab CE from the official chart | Full GitLab with Prometheus, Grafana and KAS | Fits on one machine |
+| GitLab Runner with the Kubernetes executor | Docker executor | Each job is a pod, governed like any other workload |
+| Blocking secrets gate before the build, fail-closed | Scanning after the build, or warning only | A secret must never reach an image |
+| Rootless BuildKit | Kaniko, Docker-in-Docker | Kaniko was archived in June 2025; DinD needs privileged pods |
+| Harbor as registry | `registry:2` | Built-in Trivy scanning, RBAC and robot accounts |
+| NodePort and port-forward | Ingress | Keeps the lab small; ingress is on the roadmap |
+
+## Merge request checks
+
+[Design: mr-security-gate](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-09-mr-security-gate/design.md) ·
+[Design: mr-llm-code-review](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-09-mr-llm-code-review/design.md)
+
+| Decision | Why |
+|---|---|
+| A second route on the existing Argo Events webhook, with a dedicated Sensor that filters MR actions | Reuses the event bus instead of adding a service |
+| The LLM review is its own workflow template, not a step of the gitleaks workflow | Independent failure and timing: a slow model never delays the secrets verdict |
+| The review covers the merge base with `main` | Reviews only what the MR changes |
+| Posting uses a dedicated token; cloning uses a read-only token | Least privilege per flow |
+
+## Kanban agent
+
+[Design: kanban-agent](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-15-kanban-agent/design.md)
+
+| Decision | Why |
+|---|---|
+| Board columns are roles (todo, review, doing, done); tags disambiguate | The board is the interface between people and the agent |
+| A shell loop drives `opencode` once per phase | Each phase is bounded, logged and restartable |
+| Failures go back to backlog with a tag and a comment | Escalate to a person instead of retrying blindly |
+| One card at a time | Sequential and auditable for a first version |
+
+## Delivery and supply chain
+
+[Design: gitops-deploy](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-27-gitops-deploy/design.md) ·
+[Design: image-signing-enforcement](https://github.com/alanyoshida/agentic_secure_sdlc/blob/main/openspec/changes/archive/2026-11-27-image-signing-enforcement/design.md)
+
+| Decision | Why |
+|---|---|
+| ArgoCD app-of-apps over a GitOps repository | New applications are adopted by adding one manifest |
+| Charts published to ChartMuseum and referenced by version | Each release is an immutable, versioned artifact |
+| A dedicated token for the GitOps commit | The pipeline can change the GitOps repo, nothing else |
+| cosign key pair stored as a Kubernetes Secret, read through `k8s://` | No key file ever leaves the cluster |
+| Sign every image right after the push | Simple and unconditional; tying it to the scan result is on the roadmap |
+| Kyverno enforcement only in `webapps` | Platform components run third-party images this pipeline does not sign |
+| Self-signed HTTPS on Harbor only for Kyverno | Kyverno needs TLS to fetch signatures; the rest stays unchanged |

@@ -1,0 +1,54 @@
+/* Paleta do Agentic Secure SDLC: indigo (estrutura) + teal (fluxo aprovado). */
+:root {
+  --sl-color-accent-low: #1e1b4b;
+  --sl-color-accent: #6366f1;
+  --sl-color-accent-high: #c7d2fe;
+  --asdlc-ok: #2dd4bf;
+  --asdlc-fail: #f87171;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e0e7ff;
+  --sl-color-accent: #4f46e5;
+  --sl-color-accent-high: #312e81;
+  --asdlc-ok: #0d9488;
+  --asdlc-fail: #dc2626;
+}
+
+/* diagramas inline (src/assets/diagrams): legíveis no celular via rolagem
+   horizontal dentro da figura, sem rolar a página inteira */
+.diagram {
+  overflow-x: auto;
+  margin-block: 1.5rem;
+}
+.diagram svg {
+  display: block;
+  width: 100%;
+  min-width: 34rem;
+  height: auto;
+  color: var(--sl-color-white);
+}
+
+/* screenshots do Tour visual (src/components/Screenshot.astro) */
+.shot {
+  margin-block: 1.5rem;
+}
+.shot img {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+}
+.shot figcaption {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  margin-top: 0.5rem;
+}
+.shot-pending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  aspect-ratio: 16 / 10;
+  border: 2px dashed var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  color: var(--sl-color-gray-3);
+}

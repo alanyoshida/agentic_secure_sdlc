@@ -1,0 +1,42 @@
+---
+title: Roadmap
+description: O que vem a seguir, e quais limitações conhecidas cada passo fecha.
+---
+
+Estes são os próximos passos, sem ordem fixa. Cada um fecha uma lacuna
+listada nas [limitações conhecidas](/agentic_secure_sdlc/pt-br/security/#limitações-conhecidas).
+
+## Assinar só o que passou no scan
+
+Hoje toda imagem publicada é assinada e o Trivy é informativo. O próximo
+passo assina só imagens com scan limpo: o webhook de scan do Harbor chega ao
+Argo Events, e um workflow assina a imagem quando o resultado permite. O
+barramento de eventos já existe, então isso adiciona um EventSource, um
+Sensor e um workflow template.
+
+## Política de severidades para imagens
+
+Bloquear a entrega de imagens com vulnerabilidades critical ou high, por
+exemplo colocando-as em quarentena no Harbor pelo mesmo fluxo de eventos.
+
+## Ingress com TLS
+
+Trocar NodePort e port-forward por `ingress-nginx`, nomes de host amigáveis
+e TLS do cert-manager com uma CA local. Push e pull internos poderiam seguir
+pelo endereço interno do cluster enquanto as UIs passam pelo ingress.
+
+## Rotação de credenciais
+
+Rotacionar os tokens do GitLab automaticamente em vez de recriá-los a cada
+bootstrap, e trocar os tokens pessoais do `root` por contas dedicadas.
+
+## Bootstrap com menos internet
+
+Usar o Harbor como cache pull-through de charts e imagens para reduzir a
+dependência de internet durante o bootstrap.
+
+## GitOps da própria plataforma
+
+O ArgoCD já entrega as aplicações. Gerir também os componentes da plataforma
+por ele, em vez do `bootstrap.sh`, e ter pipelines para este repositório
+fecharia o ciclo.

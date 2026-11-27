@@ -1,0 +1,21 @@
+{
+  "name": "agentic-secure-sdlc-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "diagrams": "node scripts/build-diagrams.mjs",
+    "check:i18n": "node scripts/check-i18n-parity.mjs",
+    "build": "npm run check:i18n && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.13",
+    "sharp": "0.35.5",
+    "starlight-links-validator": "0.27.1"
+  }
+}

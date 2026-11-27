@@ -1,0 +1,43 @@
+---
+title: Visual tour
+description: Screenshots of every control in action, captured from a running cluster, including the paths where something is refused.
+---
+
+import Screenshot from '../../components/Screenshot.astro';
+
+Every image on this page is captured automatically from a running
+environment by a script that creates the scenarios, takes the screenshots
+and removes what it created. Tokens and IP addresses are masked before each
+image is saved.
+
+## The agent proposes a change
+
+<Screenshot name="kanzo-proposal" alt="Kanzo card with the OpenSpec proposal posted by the agent" caption="A card moved to todo gets an OpenSpec proposal as a comment." />
+
+## Every merge request is reviewed
+
+<Screenshot name="mr-llm-review" alt="Merge request with an LLM review finding marked critical on the diff" caption="The LLM review is posted inline on the diff; a critical finding (here, eval on user input) fails the review." />
+
+## A clean push goes through
+
+<Screenshot name="pipeline-passed" alt="GitLab pipeline with security-gate, build, push and sign stages passed" caption="Security gate, build, push and sign all pass." />
+
+<Screenshot name="gate-workflow-passed" alt="Argo Workflows showing the gitleaks-scan workflow succeeded" caption="The gitleaks workflow behind the gate, in Argo Workflows." />
+
+## The image is scanned and signed
+
+<Screenshot name="harbor-signed-scanned" alt="Harbor artifact list with signed and scanned pipeline tags next to an unsigned image" caption="Pipeline tags are signed with cosign and scanned by Trivy; the test image pushed without the pipeline shows as unsigned." />
+
+## A leaked secret stops everything
+
+<Screenshot name="gate-job-failed" alt="GitLab pipeline failed at the security-gate job" caption="A fake AWS key fails the first stage; nothing is built." />
+
+<Screenshot name="gate-workflow-failed" alt="Argo Workflows showing the gitleaks-scan workflow failed" caption="The gitleaks workflow reports the finding." />
+
+## Only signed images are admitted
+
+<Screenshot name="kyverno-denied" alt="Kyverno denying a pod that uses an unsigned image" caption="An unsigned image in the webapps namespace is refused at admission." />
+
+## Delivery is GitOps
+
+<Screenshot name="argocd-synced" alt="ArgoCD with the root app-of-apps and the webapp application synced and healthy" caption="ArgoCD keeps the webapp in sync with the GitOps repository." />

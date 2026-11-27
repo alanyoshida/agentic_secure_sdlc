@@ -1,0 +1,84 @@
+---
+title: Quickstart
+description: Run the whole platform on your machine with one command.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+## Requirements
+
+- Linux with **Docker** and about **16 GB of free RAM**. The stack uses
+  roughly 10 to 14 GB inside the cluster, and GitLab's first boot is the
+  heaviest part.
+- CLIs: `kind`, `kubectl`, `helm` (v3.14 or later) and `docker`. The `argo`
+  CLI is optional, for debugging workflows.
+- Internet access, for Helm charts, container images and the public
+  Sigstore transparency log.
+
+## Run it
+
+<Steps>
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/alanyoshida/agentic_secure_sdlc.git
+   cd agentic_secure_sdlc
+   ```
+
+2. Optional: to enable the LLM code review and the kanban agent, create a
+   `.env` file at the repository root with your OpenAI-compatible endpoint.
+   The bootstrap turns it into Kubernetes Secrets. The file is git-ignored.
+
+   ```bash
+   llm_url=https://openrouter.ai/api/v1
+   llm_api_key=<your-key>
+   llm_model=<model>
+   llm_provider=openai
+   ```
+
+3. Create the cluster and install the whole platform. The command is
+   idempotent: running it again updates components without duplicating
+   anything.
+
+   ```bash
+   make bootstrap
+   ```
+
+4. Print the addresses and how to get each credential:
+
+   ```bash
+   make urls
+   ```
+
+</Steps>
+
+<Aside>
+GitLab takes several minutes on its first boot. `make status` shows the
+nodes and pods while you wait.
+</Aside>
+
+## Try the red path
+
+Commit a fake AWS key to the `root/demo-app` repository in GitLab and watch
+the pipeline stop at the `security-gate` job, before any image is built. The
+gate scans the full history, so the repository keeps failing until that
+commit is removed from the history.
+
+## Clean up
+
+```bash
+make teardown
+```
+
+This deletes the kind cluster and everything in it.
+
+## Useful commands
+
+| Command | What it does |
+|---|---|
+| `make bootstrap` | Creates the cluster and installs the platform (idempotent) |
+| `make status` | Shows nodes and pods |
+| `make urls` | Prints the UI addresses and credential commands |
+| `make node-hosts` | Maps the Harbor names in the kind node's `/etc/hosts` (bootstrap already runs it) |
+| `make teardown` | Destroys the cluster |

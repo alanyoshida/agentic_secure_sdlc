@@ -10,9 +10,12 @@ abordagem:
   Pages de projeto serve em `https://alanyoshida.github.io/agentic_secure_sdlc/`,
   ou seja, com **base path** `/agentic_secure_sdlc`.
 - As UIs do cluster são alcançáveis do host por NodePort no IP do nó kind:
-  GitLab 30800, Harbor 30002, ArgoCD 30005, Argo Workflows 30006. O Kanzo
-  valida o header Host e só funciona via `kubectl port-forward` em
-  `localhost:4242`.
+  Harbor 30002, ArgoCD 30005, Argo Workflows 30006 e GitLab numa porta
+  **atribuída pelo Kubernetes** (o value `nodePort: 30800` não é aplicado
+  pelo chart 9.11.16; `make urls` lê a porta real). O Kanzo valida o header
+  Host e só funciona via `kubectl port-forward` em `localhost:4242`.
+- O kubeconfig do host tem vários clusters kind e pode não ter contexto
+  ativo; todo comando da captura usa `--context kind-poc-secure-sdlc`.
 - Repositórios de aplicação são semeados por scripts Python que falam com
   a API do GitLab via port-forward (`scripts/demo-app-setup.sh`,
   `scripts/webapp-setup.sh`): criam o projeto, as variáveis de CI do
@@ -112,6 +115,17 @@ Credenciais são lidas com `kubectl get secret` no início, mantidas só em
 memória e passadas às chamadas de API/login; nada vai para disco ou log
 (o logger redige valores conhecidos).
 
+As UIs são acessadas por `kubectl port-forward` em portas locais de
+`127.0.0.1` (uma por serviço), não pelo IP do nó: não depende da NodePort
+do GitLab e o IP do nó nunca aparece nas telas. O navegador é o Google
+Chrome do sistema (`channel: 'chrome'`), sem download de navegador.
+
+Para o GitLab, a captura **não** usa a senha do `root`: cria via API um
+usuário dedicado `showcase`, com senha aleatória gerada na execução e só em
+memória, membro apenas de `root/showcase`, e o apaga no cleanup. O
+ArgoCD usa o admin inicial do Secret `argocd-initial-admin-secret` e o
+Harbor o admin do Secret do `harbor-core`, ambos do ambiente local.
+
 Viewport fixo 1440x900, tema claro, idioma da UI em inglês onde a
 ferramenta permitir. PNGs vão para `site/src/assets/screenshots/` com
 nomes estáveis (ex.: `gate-failed.png`); o site os consome com o
@@ -122,6 +136,7 @@ componente `<Image>` do Astro, que otimiza para WebP no build.
 | Recurso | Uso | Limpeza |
 |---|---|---|
 | Projeto GitLab `root/showcase` | semeado com o conteúdo de `example-app/` (pipeline com sign), variáveis de CI do Harbor e webhook de MR — mesmo procedimento de `demo-app-setup.sh`, parametrizado pelo nome | projeto apagado |
+| Usuário GitLab `showcase` | login do Playwright no GitLab | usuário apagado |
 | Repositório Harbor `apps/showcase` | imagens assinadas do pipeline verde e a tag `unsigned` | repositório apagado |
 | Card no projeto `agent-workspace` do Kanzo, título prefixado `[showcase]` | cenário do agente | card apagado; commit que remove `openspec/changes/<card>/` da `main` do workspace |
 
@@ -129,6 +144,11 @@ O cenário do agente usa o projeto real do Kanzo porque o agente atende um
 único projeto (ver Context); a remoção por novo commit é a exceção
 registrada no spec de limpeza. Um alvo `make showcase-clean` executa só o
 cleanup, de forma idempotente, para restos de uma rodada interrompida.
+
+No GitLab CE o `DELETE` de projeto só agenda a exclusão e renomeia o
+projeto para `<nome>-deletion_scheduled-<id>`; o cleanup localiza o
+projeto pelo id e o remove de vez (`permanently_remove` com o caminho
+novo), e também varre sobras com esse padrão no namespace `root`.
 
 ### D8: Roteiro dos cenários
 
@@ -138,12 +158,15 @@ escaneia o histórico inteiro do SHA):
 1. **Pipeline verde** — o commit de seed na `main` de `root/showcase`
    roda gate → build → push → sign. Captura: pipeline no GitLab e workflow
    aprovado no Argo.
-2. **Harbor** — captura da tag do passo 1 com scan do Trivy e accessory
-   `signature.cosign`.
+2. **Harbor** — espera o scan do Trivy e o accessory `signature.cosign`
+   da tag do passo 1; captura a lista de artefatos, com as tags assinadas
+   e escaneadas ao lado da `unsigned` do passo 5.
 3. **Review por LLM** — branch com um diff deliberadamente vulnerável
    (injeção de comando num script, **sem** secret, para o gate passar) e
-   MR; espera o review publicado. Captura: discussão inline e nota resumo.
-   Severidade é a que o LLM der (spec: não falha sem `critical`).
+   MR; espera o review publicado. Captura: discussão inline, enquadrando
+   o primeiro achado `critical` quando houver. Severidade é a que o LLM
+   der (spec: não falha sem `critical`). Um review que publicou falha
+   (ex.: chave do LLM expirada) aborta o cenário com o log do workflow.
 4. **Gate reprovando** — outra branch com uma chave AWS falsa no formato
    que o gitleaks detecta; push. Captura: job `security-gate` falho e
    workflow reprovado no Argo. A `main` não é tocada.
@@ -157,7 +180,9 @@ escaneia o histórico inteiro do SHA):
    `root` e Application `webapp` Synced/Healthy. Não dispara deploy.
 7. **Agente kanban** — cria o card em `todo`, espera o comentário de
    proposta (timeout de 15 min, o loop roda a cada ~5 min). Captura:
-   board e card com a proposta.
+   board e card com a proposta. O prompt de propose manda o agente falhar
+   em card vago, então a descrição do card já traz as decisões que ele
+   pediria (servidor, porta, semântica do endpoint, escopo).
 
 ### D9: Higiene de credenciais nos screenshots
 
@@ -195,6 +220,21 @@ parte do sistema descrito. Esta decisão registra a distinção.
 paridade + build estático), `showcase` (captura completa) e
 `showcase-clean` (só limpeza). Cada alvo instala as dependências do
 pacote correspondente com `npm ci` quando faltarem.
+
+### D13: Correção de plataforma descoberta na implementação
+
+A limpeza do projeto `root/showcase` revelou que o GitLab da plataforma
+não conseguia apagar **nenhum** projeto: `helm/gitlab-values.yaml`
+desligava só o subchart do registry, o chart calcula
+`global.registry.enabled=true` por padrão, e o `DELETE` consultava um
+registry inexistente (HTTP 500). Com aprovação do usuário, esta change
+adiciona `global.registry.enabled: false` ao values (o registry é o
+Harbor) e aplica com `helm upgrade` do GitLab. É a única mudança de
+comportamento da plataforma nesta change.
+
+*Alternativas descartadas*: apagar via `gitlab-rails runner` contornando
+a checagem (deixaria o bug para todos os fluxos); manter o projeto de
+demonstração entre rodadas (contraria o spec de limpeza).
 
 ## Risks / Trade-offs
 

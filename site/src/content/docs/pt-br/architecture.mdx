@@ -1,0 +1,101 @@
+---
+title: Arquitetura
+description: Componentes, namespaces, fluxo de eventos e versões fixadas. Tudo roda dentro de um cluster kind local.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Diagram from '../../../components/Diagram.astro';
+
+A plataforma inteira roda dentro de um único cluster
+[kind](https://kind.sigs.k8s.io/) numa máquina. Não há docker compose e nada
+fica fora do cluster além do seu navegador e dos alvos do `make`. Um
+comando, `make bootstrap`, sobe tudo do zero e pode ser rodado de novo com
+segurança.
+
+<Diagram name="architecture" />
+
+## Namespaces
+
+| Namespace | O que roda | Papel |
+|---|---|---|
+| `gitlab` | GitLab CE (enxuto: sem Prometheus, Grafana ou KAS) | Repositórios, CI, merge requests |
+| `cicd` | GitLab Runner, Argo Events, Argo Workflows, BuildKit rootless, ChartMuseum, Kanzo, agente kanban | O núcleo da plataforma: jobs de CI, workflows de segurança, builds, charts e o agente |
+| `harbor` | Harbor com Trivy | Registry de imagens com robot accounts e scan no push |
+| `argocd` | ArgoCD | Controlador GitOps (app-of-apps) |
+| `kyverno` | Kyverno | Controle de admissão: verificação de assinatura |
+| `webapps` | A aplicação web entregue | O único namespace onde a assinatura é exigida |
+
+## Como as peças conversam
+
+**Eventos, não polling, disparam as verificações de segurança.** O Argo
+Events expõe um EventSource de webhook com duas rotas:
+
+- `/gate` recebe `{repo_url, sha}` do job `security-gate` do CI, e um Sensor
+  inicia o workflow `gitleaks-scan`.
+- `/mr` recebe eventos de merge request do GitLab. Um Sensor filtra as ações
+  relevantes (abrir, reabrir, atualizar) e inicia `gitleaks-scan` e
+  `mr-code-review` no commit mais recente da branch.
+
+**Os builds vão pela rede até um daemon rootless.** Os jobs de CI usam
+`docker buildx` com driver remoto apontado para
+`buildkitd.cicd.svc.cluster.local:1234`. O cache de camadas fica no volume
+persistente do daemon.
+
+**As imagens ficam dentro do cluster.** O Harbor é acessado internamente em
+`harbor.harbor.svc.cluster.local`. O containerd do nó kind usa uma entrada
+de mirror e um mapeamento em `/etc/hosts` para puxar dele.
+
+**Versões são commits.** Os pipelines enviam charts ao ChartMuseum e
+commitam versões em `root/gitops`; o ArgoCD lê esse repositório e o
+ChartMuseum.
+
+**O agente trabalha por interfaces públicas.** Ele lê cards pelo endpoint
+MCP do Kanzo, envia branches e abre merge requests pela API do GitLab com
+token próprio, exatamente como uma pessoa faria.
+
+## Versões fixadas
+
+| Componente | Versão |
+|---|---|
+| Kubernetes (kind) | 1.34 |
+| GitLab CE | chart 9.11.16 (GitLab 18.11) |
+| GitLab Runner | chart 0.94.3 |
+| Argo Workflows / Argo Events | chart 2.0.18 / chart 2.4.27 |
+| gitleaks | v8.24.3 |
+| BuildKit (rootless) | v0.34.2 |
+| Harbor | chart 1.19.4 (Harbor 2.15) |
+| ArgoCD | chart 10.17.0 |
+| ChartMuseum | chart 3.10.4 |
+| Kyverno | chart 3.9.2 (Kyverno 1.19.2) |
+| cosign | pacote Alpine `cosign-2.2.1-r5` |
+| OpenCodeReview | npm `@alibaba-group/open-code-review@1.13.6` |
+| Kanzo | v0.4.1 |
+| opencode / CLI do OpenSpec | v1.19.5 / v1.17.0 |
+
+## Acesso a partir do host
+
+| UI | Como |
+|---|---|
+| GitLab | NodePort atribuída pelo Kubernetes no nó kind (`make urls` mostra) |
+| Harbor | NodePort 30002 no nó kind |
+| ArgoCD | NodePort 30005 no nó kind |
+| Argo Workflows | NodePort 30006 no nó kind |
+| Kanzo | `kubectl port-forward` para `localhost:4242` (o Kanzo valida o header Host contra DNS rebinding) |
+
+`make urls` mostra os endereços completos com o IP do nó.
+
+## Credenciais
+
+Credenciais de máquina ficam só em Secrets do Kubernetes e variáveis de CI
+mascaradas, nunca em código, manifests commitados ou logs. Cada fluxo tem o
+próprio token, com o menor escopo que funciona: o gate clona com um token
+`read_repository`, o review publica com um token dedicado, o agente e o
+pipeline GitOps têm cada um o seu. O par de chaves de assinatura é um Secret
+que só os jobs de CI e o Kyverno conseguem ler.
+
+<Aside>
+Algumas dessas escolhas são atalhos de laboratório, como tokens que
+pertencem ao usuário `root`. A
+[página de segurança](/agentic_secure_sdlc/pt-br/security/#limitações-conhecidas)
+lista todos.
+</Aside>

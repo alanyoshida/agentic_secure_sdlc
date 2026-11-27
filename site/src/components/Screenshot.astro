@@ -1,0 +1,29 @@
+---
+// Screenshot do catálogo (scripts/showcase grava em src/assets/screenshots/).
+// Enquanto o PNG não existe, mostra um espaço reservado com o nome esperado,
+// para o site buildar antes da primeira rodada de captura.
+import { Image } from 'astro:assets';
+const shots = import.meta.glob<{ default: ImageMetadata }>('../assets/screenshots/*.png', { eager: true });
+interface Props {
+  name: string;
+  alt: string;
+  caption?: string;
+}
+const { name, alt, caption } = Astro.props;
+const shot = shots[`../assets/screenshots/${name}.png`]?.default;
+const pending = Astro.currentLocale === 'pt-br' ? 'captura pendente' : 'screenshot pending';
+---
+
+<figure class="shot">
+  {
+    shot ? (
+      <Image src={shot} alt={alt} widths={[720, 1440]} sizes="(max-width: 800px) 100vw, 720px" />
+    ) : (
+      <div class="shot-pending" role="img" aria-label={alt}>
+        <span>{pending}</span>
+        <code>{name}.png</code>
+      </div>
+    )
+  }
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
