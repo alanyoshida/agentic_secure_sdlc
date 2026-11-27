@@ -23,7 +23,7 @@
 ## 4. Publicação no GitHub Pages
 
 - [x] 4.1 Criar `.github/workflows/pages.yml` (push na `main` com filtro `site/**` + `workflow_dispatch`, `withastro/action` + `actions/deploy-pages`, permissões mínimas) (D4); verificar com `actionlint` e documentar no README do site o pré-requisito de habilitar Pages com origem "GitHub Actions"
-- [ ] 4.2 Após o dono do repositório habilitar o Pages, disparar o workflow; verificar a URL `https://alanyoshida.github.io/agentic_secure_sdlc/` em inglês e `/pt-br/` com assets e links funcionando sob o base path
+- [x] 4.2 Após o dono do repositório habilitar o Pages, disparar o workflow; verificar a URL `https://alanyoshida.github.io/agentic_secure_sdlc/` em inglês e `/pt-br/` com assets e links funcionando sob o base path
 
 ## 5. Captura: fundação
 
@@ -44,7 +44,7 @@
 
 - [x] 7.1 Adicionar o alvo `make showcase` e rodar a captura completa com o ambiente saudável; verificar todos os PNGs do catálogo em `site/src/assets/screenshots/`, nenhum recurso de demonstração restante e a `main` dos repositórios pré-existentes com o mesmo conteúdo de antes
 - [x] 7.2 Revisar visualmente cada PNG em busca de segredos ou IPs não mascarados e ligar os screenshots no Tour visual e nas camadas da página de Segurança; verificar o cenário "Camada ligada à evidência" e `make site-build` passando
-- [ ] 7.3 Atualizar o topo do `README.md` (logo, nome, link para o site) e documentar os alvos `site-dev`, `site-build`, `showcase` e `showcase-clean` e o custo de tokens da captura; verificar os comandos como documentados e o link para o site publicado
+- [x] 7.3 Atualizar o topo do `README.md` (logo, nome, link para o site) e documentar os alvos `site-dev`, `site-build`, `showcase` e `showcase-clean` e o custo de tokens da captura; verificar os comandos como documentados e o link para o site publicado
 - [x] 7.4 Atualizar `AGENTS.md` com a distinção de ferramentas fora do kind (D11) e o estado da change; verificar coerência com o design
 
 ## Workflow follow-up
