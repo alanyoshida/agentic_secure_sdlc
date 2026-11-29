@@ -22,12 +22,11 @@ sincronizados em `openspec/specs/`):
   webapp nginx entregue no namespace `webapps`
 - `image-signing-enforcement` — estágio `sign` com cosign após o push +
   `ClusterPolicy` do Kyverno exigindo assinatura em `webapps`
-
-Change em andamento em `openspec/changes/`:
-
 - `showcase-docs-site` — site público bilíngue no GitHub Pages (Astro
   Starlight, em `site/`) e captura reprodutível de screenshots (Playwright,
-  em `scripts/showcase/`); em implementação
+  em `scripts/showcase/`)
+
+Nenhuma change em andamento em `openspec/changes/`.
 
 O ambiente sobe do zero com `make bootstrap` (idempotente) e é destruído com
 `make teardown`. Ver `README.md` para acessos, credenciais e notas de

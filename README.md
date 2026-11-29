@@ -359,7 +359,7 @@ cosign sign --key k8s://cicd/cosign-key-pair --allow-http-registry --yes \
 ## Planejamento e roadmap
 
 - Artefatos OpenSpec: [`openspec/changes/archive/`](openspec/changes/archive/) (uma pasta por change implementada e arquivada — proposal, design, specs, tasks) e specs consolidados em [`openspec/specs/`](openspec/specs/)
-- Changes em andamento ficam em [`openspec/changes/`](openspec/changes/) — hoje `showcase-docs-site` (site público e captura de screenshots, em implementação)
+- Changes em andamento ficam em [`openspec/changes/`](openspec/changes/) — hoje nenhuma; novo trabalho começa com uma change nova
 - Roadmap pós-PoC: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
 ## Licença
